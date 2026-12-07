@@ -1,0 +1,86 @@
+# PDI Studio
+
+A small C++26 image-processing starter built with GLFW, OpenGL, GLAD, Dear ImGui's docking branch, and stb.
+Drop an image onto the window, add and reorder filters, then save the current result as PNG.
+
+## Requirements
+
+- CMake 3.25 or newer
+- GCC/G++ and GDB
+- Python 3 and Jinja2 (used by GLAD's build-time generator)
+- Git and an internet connection for the first CMake configure
+- OpenGL development libraries and GLFW's platform build dependencies on Linux
+- MinGW-w64 GCC/G++ and GDB on Windows
+
+## Build on Linux
+
+```sh
+cmake --preset linux-debug
+cmake --build --preset linux-debug
+./build/linux-debug/pdi_studio
+```
+
+You can also pass an image path on startup:
+
+```sh
+./build/linux-debug/pdi_studio ./image.jpg
+```
+
+For an optimized build:
+
+```sh
+cmake --preset linux-release
+cmake --build --preset linux-release
+./build/linux-release/pdi_studio
+```
+
+## Build on Windows with MinGW
+
+Run these commands in a terminal where MinGW-w64's `gcc`, `g++`, and `gdb` are on `PATH`:
+
+```powershell
+cmake --preset windows-mingw-debug
+cmake --build --preset windows-mingw-debug
+.\build\windows-mingw-debug\pdi_studio.exe
+```
+
+For an optimized build:
+
+```powershell
+cmake --preset windows-release
+cmake --build --preset windows-release
+.\build\windows-release\pdi_studio.exe
+```
+
+## Debug with GDB
+
+Linux:
+
+```sh
+gdb --args ./build/linux-debug/pdi_studio ./image.jpg
+```
+
+Windows PowerShell:
+
+```powershell
+gdb --args .\build\windows-mingw-debug\pdi_studio.exe .\image.jpg
+```
+
+Debug presets include debug symbols; Release presets enable optimization. CMake fetches pinned
+GLFW, GLAD, Dear ImGui, and stb sources into the build directory.
+
+## VS Code, Cursor, and Antigravity
+
+Install the recommended CMake Tools and C/C++ extensions listed in `.vscode/extensions.json`.
+Open the project folder, select a configure preset with `CMake: Select Configure Preset`, and
+configure/build once. CMake Tools provides the active compiler, C++26 standard, and dependency
+include paths to IntelliSense. CMake also exports a `compile_commands.json` into each preset's
+build directory. The initial build generates GLAD's OpenGL headers for code completion.
+
+Image pixels are decoded to RGBA with `stb_image`. Static operations in `ImageFilter` are
+tracked in order by `Image`. Appending a filter processes only the current result; reordering
+or removing filters replays the remaining stack from the original pixels. Grayscale and RGB
+color inversion are included as examples. OpenGL uploads changed pixels once and displays the
+cached texture each frame. PNG output uses `stb_image_write`. GLFW's file-drop callback accepts
+paths from the desktop without opening a file picker. The first-run dock layout places Controls
+on the left and Image in the remaining workspace.
