@@ -1,0 +1,3 @@
+CompileFlags:
+  # Set to build/linux-clang-debug to analyze with the Clang preset's flags.
+  CompilationDatabase: build/linux-debug

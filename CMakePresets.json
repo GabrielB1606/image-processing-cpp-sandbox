@@ -13,6 +13,16 @@
       }
     },
     {
+      "name": "linux-clang-debug",
+      "inherits": "linux-debug",
+      "displayName": "Linux Debug (clang++)",
+      "binaryDir": "${sourceDir}/build/linux-clang-debug",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++"
+      }
+    },
+    {
       "name": "windows-mingw-debug",
       "displayName": "Windows MinGW Debug (g++)",
       "generator": "MinGW Makefiles",
@@ -50,6 +60,10 @@
     {
       "name": "linux-debug",
       "configurePreset": "linux-debug"
+    },
+    {
+      "name": "linux-clang-debug",
+      "configurePreset": "linux-clang-debug"
     },
     {
       "name": "windows-mingw-debug",
