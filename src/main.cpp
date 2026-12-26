@@ -1,4 +1,5 @@
 #include "image.hpp"
+#include "image_pipeline.hpp"
 #include "ui.hpp"
 
 #include <glad/gl.h>
@@ -39,28 +40,6 @@ void copy_output_path(AppState& state) {
     state.outputPath[count] = '\0';
 }
 
-void upload_image(const Image& image, GLuint& texture) {
-    if (!image.loaded()) {
-        if (texture != 0) {
-            glDeleteTextures(1, &texture);
-            texture = 0;
-        }
-        return;
-    }
-
-    if (texture == 0) {
-        glGenTextures(1, &texture);
-    }
-    glBindTexture(GL_TEXTURE_2D, texture);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, image.width(), image.height(), 0, GL_RGBA,
-                 GL_UNSIGNED_BYTE, image.pixels());
-}
-
 } // namespace
 
 int main(int argc, char** argv) {
@@ -69,8 +48,8 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 #ifdef __APPLE__
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
@@ -78,7 +57,7 @@ int main(int argc, char** argv) {
 
     GLFWwindow* window = glfwCreateWindow(1280, 800, "PDI Studio", nullptr, nullptr);
     if (!window) {
-        std::fprintf(stderr, "Could not create an OpenGL 3.3 window.\n");
+        std::fprintf(stderr, "Could not create an OpenGL 4.6 window.\n");
         glfwTerminate();
         return 1;
     }
@@ -87,6 +66,16 @@ int main(int argc, char** argv) {
     glfwSwapInterval(1);
     if (!gladLoadGL(glfwGetProcAddress)) {
         std::fprintf(stderr, "Could not load OpenGL functions with GLAD.\n");
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return 1;
+    }
+    GLint glMajorVersion = 0;
+    GLint glMinorVersion = 0;
+    glGetIntegerv(GL_MAJOR_VERSION, &glMajorVersion);
+    glGetIntegerv(GL_MINOR_VERSION, &glMinorVersion);
+    if (glMajorVersion < 4 || (glMajorVersion == 4 && glMinorVersion < 6)) {
+        std::fprintf(stderr, "PDI Studio requires OpenGL 4.6 or newer.\n");
         glfwDestroyWindow(window);
         glfwTerminate();
         return 1;
@@ -103,47 +92,41 @@ int main(int argc, char** argv) {
     ImGui::GetStyle().WindowRounding = 3.0f;
     ImGui::GetStyle().FrameRounding = 3.0f;
     ImGui_ImplGlfw_InitForOpenGL(window, true);
-    ImGui_ImplOpenGL3_Init("#version 330");
+    ImGui_ImplOpenGL3_Init("#version 460");
 
     if (argc > 1 && state.image.load(argv[1])) {
         copy_output_path(state);
     }
 
-    GLuint texture = 0;
-    std::uint64_t uploadedRevision = 0;
-    while (!glfwWindowShouldClose(window)) {
-        glfwPollEvents();
+    {
+        ImagePipeline pipeline;
+        while (!glfwWindowShouldClose(window)) {
+            glfwPollEvents();
 
-        if (!state.droppedPath.empty()) {
-            const std::string path = std::exchange(state.droppedPath, {});
-            if (state.image.load(path)) {
-                copy_output_path(state);
+            if (!state.droppedPath.empty()) {
+                const std::string path = std::exchange(state.droppedPath, {});
+                if (state.image.load(path)) {
+                    copy_output_path(state);
+                }
             }
+            pipeline.process(state.image);
+
+            ImGui_ImplOpenGL3_NewFrame();
+            ImGui_ImplGlfw_NewFrame();
+            ImGui::NewFrame();
+            draw_ui(state.image, state.showDemo, state.outputPath.data(),
+                    state.outputPath.size(), pipeline);
+            ImGui::Render();
+
+            int framebufferWidth = 0;
+            int framebufferHeight = 0;
+            glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
+            glViewport(0, 0, framebufferWidth, framebufferHeight);
+            glClearColor(0.075f, 0.09f, 0.10f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT);
+            ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+            glfwSwapBuffers(window);
         }
-        if (uploadedRevision != state.image.revision()) {
-            upload_image(state.image, texture);
-            uploadedRevision = state.image.revision();
-        }
-
-        ImGui_ImplOpenGL3_NewFrame();
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
-        draw_ui(state.image, state.showDemo, state.outputPath.data(), state.outputPath.size(),
-                texture);
-        ImGui::Render();
-
-        int framebufferWidth = 0;
-        int framebufferHeight = 0;
-        glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
-        glViewport(0, 0, framebufferWidth, framebufferHeight);
-        glClearColor(0.075f, 0.09f, 0.10f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-        glfwSwapBuffers(window);
-    }
-
-    if (texture != 0) {
-        glDeleteTextures(1, &texture);
     }
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();

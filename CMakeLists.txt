@@ -30,7 +30,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(glad)
 add_subdirectory(${glad_SOURCE_DIR}/cmake ${glad_BINARY_DIR})
-glad_add_library(glad_gl_core_33 STATIC REPRODUCIBLE API gl:core=3.3 EXTENSIONS NONE)
+glad_add_library(glad_gl_core_46 STATIC REPRODUCIBLE API gl:core=4.6 EXTENSIONS NONE)
 
 FetchContent_Declare(
     imgui
@@ -69,13 +69,14 @@ add_executable(pdi_studio
     src/main.cpp
     src/image.cpp
     src/image_filter.cpp
+    src/image_pipeline.cpp
     src/ui.cpp
 )
 target_include_directories(pdi_studio PRIVATE
     ${PROJECT_SOURCE_DIR}/include
     ${stb_SOURCE_DIR}
 )
-target_link_libraries(pdi_studio PRIVATE imgui glad_gl_core_33 glfw OpenGL::GL)
+target_link_libraries(pdi_studio PRIVATE imgui glad_gl_core_46 glfw OpenGL::GL)
 target_compile_definitions(pdi_studio PRIVATE GLFW_INCLUDE_NONE)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

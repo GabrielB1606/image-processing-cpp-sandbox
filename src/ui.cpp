@@ -85,11 +85,17 @@ void draw_image(const Image &image, unsigned int texture) {
 void draw_filter_stack(Image &image) {
   ImGui::SeparatorText("Filters");
 
-  if (ImGui::Button("Add grayscale", ImVec2(-1.0f, 0.0f))) {
-    image.add_filter(ImageFilterType::Grayscale);
+  if (ImGui::Button("Add CPU grayscale", ImVec2(-1.0f, 0.0f))) {
+    image.add_filter(ImageFilterType::CpuGrayscale);
   }
-  if (ImGui::Button("Add reverse", ImVec2(-1.0f, 0.0f))) {
-    image.add_filter(ImageFilterType::Reverse);
+  if (ImGui::Button("Add CPU reverse", ImVec2(-1.0f, 0.0f))) {
+    image.add_filter(ImageFilterType::CpuReverse);
+  }
+  if (ImGui::Button("Add GPU grayscale", ImVec2(-1.0f, 0.0f))) {
+    image.add_filter(ImageFilterType::GpuGrayscale);
+  }
+  if (ImGui::Button("Add GPU reverse", ImVec2(-1.0f, 0.0f))) {
+    image.add_filter(ImageFilterType::GpuReverse);
   }
   ImGui::BeginDisabled(image.filters().empty());
   if (ImGui::Button("Clear filters", ImVec2(-1.0f, 0.0f))) {
@@ -147,7 +153,7 @@ void draw_filter_stack(Image &image) {
 } // namespace
 
 void draw_ui(Image &image, bool &showDemo, char *outputPath,
-             std::size_t outputPathSize, unsigned int texture) {
+             std::size_t outputPathSize, ImagePipeline &pipeline) {
   setup_default_dock_layout();
   ImGui::DockSpaceOverViewport(dockspaceId, ImGui::GetMainViewport());
 
@@ -159,17 +165,24 @@ void draw_ui(Image &image, bool &showDemo, char *outputPath,
     ImGui::SetNextItemWidth(-1.0f);
     ImGui::InputText("##OutputPNG", outputPath, outputPathSize);
     if (ImGui::Button("Save PNG")) {
-      image.save_png(outputPath);
+      pipeline.save_png(image, outputPath);
     }
     draw_filter_stack(image);
+    const std::string &message =
+        pipeline.status().empty() ? image.status() : pipeline.status();
+    if (!message.empty()) {
+      ImGui::TextWrapped("%s", message.c_str());
+    }
   }
-  // ImGui::TextWrapped("%s", image.status().empty() ? "Drop an image onto the
-  // window." : image.status().c_str());
   ImGui::End();
 
   ImGui::Begin("Image");
   if (image.loaded()) {
-    draw_image(image, texture);
+    if (pipeline.texture() != 0) {
+      draw_image(image, pipeline.texture());
+    } else {
+      ImGui::TextWrapped("%s", pipeline.status().c_str());
+    }
   } else {
     draw_dropzone();
   }

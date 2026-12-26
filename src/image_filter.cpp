@@ -1,16 +1,32 @@
 #include "image_filter.hpp"
 
-bool ImageFilter::apply(Image& image, ImageFilterType filter) {
-    if (!image.loaded()) {
+bool ImageFilter::apply_cpu(std::vector<std::uint8_t> &pixels,
+                            ImageFilterType filter) {
+    switch (filter) {
+    case ImageFilterType::CpuGrayscale:
+        grayscale(pixels);
+        return true;
+    case ImageFilterType::CpuReverse:
+        reverse(pixels);
+        return true;
+    case ImageFilterType::GpuGrayscale:
+    case ImageFilterType::GpuReverse:
         return false;
     }
+    return false;
+}
 
+bool ImageFilter::is_gpu(ImageFilterType filter) {
+    return filter == ImageFilterType::GpuGrayscale ||
+           filter == ImageFilterType::GpuReverse;
+}
+
+bool ImageFilter::is_valid(ImageFilterType filter) {
     switch (filter) {
-    case ImageFilterType::Grayscale:
-        grayscale(image);
-        return true;
-    case ImageFilterType::Reverse:
-        reverse(image);
+    case ImageFilterType::CpuGrayscale:
+    case ImageFilterType::CpuReverse:
+    case ImageFilterType::GpuGrayscale:
+    case ImageFilterType::GpuReverse:
         return true;
     }
     return false;
@@ -18,30 +34,34 @@ bool ImageFilter::apply(Image& image, ImageFilterType filter) {
 
 const char* ImageFilter::name(ImageFilterType filter) {
     switch (filter) {
-    case ImageFilterType::Grayscale:
+    case ImageFilterType::CpuGrayscale:
         return "Grayscale";
-    case ImageFilterType::Reverse:
+    case ImageFilterType::CpuReverse:
         return "Reverse";
+    case ImageFilterType::GpuGrayscale:
+        return "GPU Grayscale";
+    case ImageFilterType::GpuReverse:
+        return "GPU Reverse";
     }
     return "Unknown filter";
 }
 
-void ImageFilter::grayscale(Image& image) {
-    for (std::size_t i = 0; i < image.pixels_.size(); i += 4) {
+void ImageFilter::grayscale(std::vector<std::uint8_t> &pixels) {
+    for (std::size_t i = 0; i < pixels.size(); i += 4) {
         const unsigned int gray =
-            (299u * image.pixels_[i] + 587u * image.pixels_[i + 1] +
-             114u * image.pixels_[i + 2] + 500u) /
+            (299u * pixels[i] + 587u * pixels[i + 1] +
+             114u * pixels[i + 2] + 500u) /
             1000u;
-        image.pixels_[i] = static_cast<std::uint8_t>(gray);
-        image.pixels_[i + 1] = static_cast<std::uint8_t>(gray);
-        image.pixels_[i + 2] = static_cast<std::uint8_t>(gray);
+        pixels[i] = static_cast<std::uint8_t>(gray);
+        pixels[i + 1] = static_cast<std::uint8_t>(gray);
+        pixels[i + 2] = static_cast<std::uint8_t>(gray);
     }
 }
 
-void ImageFilter::reverse(Image& image) {
-    for (std::size_t i = 0; i < image.pixels_.size(); i += 4) {
-        image.pixels_[i] = static_cast<std::uint8_t>(255u - image.pixels_[i]);
-        image.pixels_[i + 1] = static_cast<std::uint8_t>(255u - image.pixels_[i + 1]);
-        image.pixels_[i + 2] = static_cast<std::uint8_t>(255u - image.pixels_[i + 2]);
+void ImageFilter::reverse(std::vector<std::uint8_t> &pixels) {
+    for (std::size_t i = 0; i < pixels.size(); i += 4) {
+        pixels[i] = static_cast<std::uint8_t>(255u - pixels[i]);
+        pixels[i + 1] = static_cast<std::uint8_t>(255u - pixels[i + 1]);
+        pixels[i + 2] = static_cast<std::uint8_t>(255u - pixels[i + 2]);
     }
 }

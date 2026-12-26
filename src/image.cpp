@@ -9,6 +9,7 @@
 #include <new>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
@@ -97,9 +98,7 @@ bool Image::load(const std::string& utf8Path) {
                                   static_cast<std::size_t>(height) * 4;
     try {
         std::vector<std::uint8_t> original(decoded.get(), decoded.get() + byteCount);
-        std::vector<std::uint8_t> pixels = original;
         original_.swap(original);
-        pixels_.swap(pixels);
     } catch (const std::bad_alloc&) {
         status_ = "Not enough memory to load this image.";
         return false;
@@ -110,6 +109,7 @@ bool Image::load(const std::string& utf8Path) {
     filters_.clear();
     source_path_ = utf8Path;
     ++revision_;
+    ++source_revision_;
     status_ = "Loaded " + utf8Path;
     return true;
 }
@@ -120,7 +120,6 @@ bool Image::reset() {
     }
 
     filters_.clear();
-    replay_filters();
     ++revision_;
     status_ = "Restored the original image and cleared its filters.";
     return true;
@@ -132,6 +131,11 @@ bool Image::add_filter(ImageFilterType filter) {
         return false;
     }
 
+    if (!ImageFilter::is_valid(filter)) {
+        status_ = "Unknown filter.";
+        return false;
+    }
+
     try {
         filters_.push_back(filter);
     } catch (const std::bad_alloc&) {
@@ -139,11 +143,6 @@ bool Image::add_filter(ImageFilterType filter) {
         return false;
     }
 
-    if (!ImageFilter::apply(*this, filter)) {
-        filters_.pop_back();
-        status_ = "Unknown filter.";
-        return false;
-    }
     ++revision_;
     status_ = "Applied " + std::string(ImageFilter::name(filter)) + ".";
     return true;
@@ -156,7 +155,6 @@ bool Image::remove_filter(std::size_t index) {
 
     const std::string removedName = ImageFilter::name(filters_[index]);
     filters_.erase(filters_.begin() + static_cast<std::ptrdiff_t>(index));
-    replay_filters();
     ++revision_;
     status_ = "Removed " + removedName + " and reapplied the filter list.";
     return true;
@@ -180,26 +178,23 @@ bool Image::move_filter(std::size_t from, std::size_t to) {
                     filters_.begin() + static_cast<std::ptrdiff_t>(from + 1));
     }
 
-    replay_filters();
     ++revision_;
     status_ = "Reordered filters and reapplied the filter list.";
     return true;
 }
 
-void Image::replay_filters() {
-    std::copy(original_.begin(), original_.end(), pixels_.begin());
-    for (const ImageFilterType filter : filters_) {
-        ImageFilter::apply(*this, filter);
-    }
-}
-
-bool Image::save_png(const std::string& utf8Path) {
+bool Image::save_png(const std::string& utf8Path,
+                     std::span<const std::uint8_t> rgbaPixels) {
     if (!loaded()) {
         status_ = "Load an image before saving.";
         return false;
     }
     if (utf8Path.empty()) {
         status_ = "Enter an output PNG path.";
+        return false;
+    }
+    if (rgbaPixels.size() != original_.size()) {
+        status_ = "The processed image has an invalid pixel buffer.";
         return false;
     }
 
@@ -211,7 +206,7 @@ bool Image::save_png(const std::string& utf8Path) {
 
     PngOutput output{file};
     const int written = stbi_write_png_to_func(
-        write_png_data, &output, width_, height_, 4, pixels_.data(), width_ * 4);
+        write_png_data, &output, width_, height_, 4, rgbaPixels.data(), width_ * 4);
     file.flush();
     const bool flushOk = file.good();
     file.close();
@@ -226,7 +221,7 @@ bool Image::save_png(const std::string& utf8Path) {
 }
 
 bool Image::loaded() const {
-    return !pixels_.empty();
+    return !original_.empty();
 }
 
 int Image::width() const {
@@ -237,12 +232,20 @@ int Image::height() const {
     return height_;
 }
 
-const std::uint8_t* Image::pixels() const {
-    return pixels_.data();
+const std::vector<std::uint8_t>& Image::source_pixels() const {
+    return original_;
 }
 
 std::uint64_t Image::revision() const {
     return revision_;
+}
+
+std::uint64_t Image::source_revision() const {
+    return source_revision_;
+}
+
+void Image::set_status(std::string status) {
+    status_ = std::move(status);
 }
 
 const std::string& Image::status() const {

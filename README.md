@@ -1,6 +1,6 @@
 # PDI Studio
 
-A small C++26 image-processing starter built with GLFW, OpenGL, GLAD, Dear ImGui's docking branch, and stb.
+A small C++26 image-processing starter built with GLFW, OpenGL 4.6, GLAD, Dear ImGui's docking branch, and stb.
 Drop an image onto the window, add and reorder filters, then save the current result as PNG.
 
 ## Requirements
@@ -9,7 +9,7 @@ Drop an image onto the window, add and reorder filters, then save the current re
 - GCC/G++ and GDB
 - Python 3 and Jinja2 (used by GLAD's build-time generator)
 - Git and an internet connection for the first CMake configure
-- OpenGL development libraries and GLFW's platform build dependencies on Linux
+- OpenGL 4.6 drivers and GLFW's platform build dependencies on Linux
 - MinGW-w64 GCC/G++ and GDB on Windows
 
 ## Build on Linux
@@ -77,10 +77,12 @@ configure/build once. CMake Tools provides the active compiler, C++26 standard, 
 include paths to IntelliSense. CMake also exports a `compile_commands.json` into each preset's
 build directory. The initial build generates GLAD's OpenGL headers for code completion.
 
-Image pixels are decoded to RGBA with `stb_image`. Static operations in `ImageFilter` are
-tracked in order by `Image`. Appending a filter processes only the current result; reordering
-or removing filters replays the remaining stack from the original pixels. Grayscale and RGB
-color inversion are included as examples. OpenGL uploads changed pixels once and displays the
-cached texture each frame. PNG output uses `stb_image_write`. GLFW's file-drop callback accepts
-paths from the desktop without opening a file picker. The first-run dock layout places Controls
-on the left and Image in the remaining workspace.
+Image pixels are decoded to RGBA with `stb_image`. CPU and GPU filter operations share one
+ordered stack. Appending applies only the new filter; removing or reordering replays the stack
+from the original pixels. GPU filters use GLSL passes with ping-pong framebuffer textures;
+CPU/GPU transitions read back or upload pixels as needed. The final texture is cached for
+display, and PNG output reads back when the final result is on the GPU. Grayscale and RGB color
+inversion are included as examples. PNG output uses
+`stb_image_write`. GLFW's file-drop callback accepts paths from the desktop without opening a
+file picker. The first-run dock layout places Controls on the left and Image in the remaining
+workspace.
