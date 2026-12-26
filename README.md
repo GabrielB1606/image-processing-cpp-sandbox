@@ -84,5 +84,5 @@ CPU/GPU transitions read back or upload pixels as needed. The final texture is c
 display, and PNG output reads back when the final result is on the GPU. Grayscale and RGB color
 inversion are included as examples. PNG output uses
 `stb_image_write`. GLFW's file-drop callback accepts paths from the desktop without opening a
-file picker. The first-run dock layout places Controls on the left and Image in the remaining
-workspace.
+file picker. GPU shader sources live in `shaders/fullscreen.vert` and `shaders/filter.frag`.
+The first-run dock layout places Controls on the left and Image in the remaining workspace.

@@ -3,52 +3,50 @@
 #include "image_filter.hpp"
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <new>
+#include <string_view>
 #include <utility>
 
 namespace {
 
-constexpr char vertexShaderSource[] = R"glsl(#version 460 core
-out vec2 textureCoordinate;
+#ifndef PDI_SHADER_DIRECTORY
+#define PDI_SHADER_DIRECTORY "shaders"
+#endif
 
-void main() {
-    const vec2 positions[3] = vec2[](
-        vec2(-1.0, -1.0),
-        vec2( 3.0, -1.0),
-        vec2(-1.0,  3.0)
-    );
-    const vec2 position = positions[gl_VertexID];
-    textureCoordinate = position * 0.5 + 0.5;
-    gl_Position = vec4(position, 0.0, 1.0);
+std::string load_shader_source(const std::filesystem::path &path,
+                               std::string &error) {
+  std::ifstream file(path, std::ios::binary);
+  if (!file) {
+    error = "Could not open shader file: " + path.string();
+    return {};
+  }
+
+  std::string source((std::istreambuf_iterator<char>(file)),
+                     std::istreambuf_iterator<char>());
+  if (!file && !file.eof()) {
+    error = "Could not read shader file: " + path.string();
+    return {};
+  }
+  if (source.empty()) {
+    error = "Shader file is empty: " + path.string();
+    return {};
+  }
+  return source;
 }
-)glsl";
 
-constexpr char fragmentShaderSource[] = R"glsl(#version 460 core
-in vec2 textureCoordinate;
-uniform sampler2D sourceTexture;
-uniform int filterType;
-layout(location = 0) out vec4 outputColor;
-
-void main() {
-    const vec4 sourceColor = texture(sourceTexture, textureCoordinate);
-    if (filterType == 0) {
-        const float luminance = dot(sourceColor.rgb, vec3(0.299, 0.587, 0.114));
-        const float gray = floor(luminance * 255.0 + 0.5) / 255.0;
-        outputColor = vec4(gray, gray, gray, sourceColor.a);
-    } else {
-        outputColor = vec4(vec3(1.0) - sourceColor.rgb, sourceColor.a);
-    }
-}
-)glsl";
-
-GLuint compile_shader(GLenum type, const char *source, std::string &error) {
+GLuint compile_shader(GLenum type, const std::string &source,
+                      std::string_view shaderName, std::string &error) {
   const GLuint shader = glCreateShader(type);
   if (shader == 0) {
     error = "Could not create an OpenGL shader.";
     return 0;
   }
 
-  glShaderSource(shader, 1, &source, nullptr);
+  const char *sourceText = source.c_str();
+  glShaderSource(shader, 1, &sourceText, nullptr);
   glCompileShader(shader);
 
   GLint compiled = GL_FALSE;
@@ -61,7 +59,7 @@ GLuint compile_shader(GLenum type, const char *source, std::string &error) {
   glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &logLength);
   std::string log(static_cast<std::size_t>(logLength > 1 ? logLength : 1), '\0');
   glGetShaderInfoLog(shader, logLength, nullptr, log.data());
-  error = "Could not compile the GPU filter shader: " + log;
+  error = "Could not compile " + std::string(shaderName) + ": " + log;
   glDeleteShader(shader);
   return 0;
 }
@@ -311,16 +309,30 @@ bool ImagePipeline::ensure_shader() {
     return true;
   }
 
+  const std::filesystem::path shaderDirectory = PDI_SHADER_DIRECTORY;
   std::string error;
+  const std::filesystem::path vertexPath = shaderDirectory / "fullscreen.vert";
+  const std::filesystem::path fragmentPath = shaderDirectory / "filter.frag";
+  const std::string vertexSource = load_shader_source(vertexPath, error);
+  if (vertexSource.empty()) {
+    set_error(std::move(error));
+    return false;
+  }
+  const std::string fragmentSource = load_shader_source(fragmentPath, error);
+  if (fragmentSource.empty()) {
+    set_error(std::move(error));
+    return false;
+  }
+
   const GLuint vertexShader =
-      compile_shader(GL_VERTEX_SHADER, vertexShaderSource, error);
+      compile_shader(GL_VERTEX_SHADER, vertexSource, vertexPath.string(), error);
   if (vertexShader == 0) {
     set_error(std::move(error));
     return false;
   }
 
-  const GLuint fragmentShader =
-      compile_shader(GL_FRAGMENT_SHADER, fragmentShaderSource, error);
+  const GLuint fragmentShader = compile_shader(
+      GL_FRAGMENT_SHADER, fragmentSource, fragmentPath.string(), error);
   if (fragmentShader == 0) {
     glDeleteShader(vertexShader);
     set_error(std::move(error));

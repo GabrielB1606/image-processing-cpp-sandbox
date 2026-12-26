@@ -77,7 +77,10 @@ target_include_directories(pdi_studio PRIVATE
     ${stb_SOURCE_DIR}
 )
 target_link_libraries(pdi_studio PRIVATE imgui glad_gl_core_46 glfw OpenGL::GL)
-target_compile_definitions(pdi_studio PRIVATE GLFW_INCLUDE_NONE)
+target_compile_definitions(pdi_studio PRIVATE
+    GLFW_INCLUDE_NONE
+    PDI_SHADER_DIRECTORY="${PROJECT_SOURCE_DIR}/shaders"
+)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(pdi_studio PRIVATE -Wall -Wextra -Wpedantic)
