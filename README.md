@@ -1,6 +1,6 @@
 # PDI Studio
 
-A small C++26 image-processing starter built with GLFW, OpenGL 4.6, GLAD, Dear ImGui's docking branch, and stb.
+A small C++26 image-processing starter built with GLFW, OpenGL 4.6, GLAD, Dear ImGui's docking branch, stb, and OpenCV.
 Drop an image onto the window, add and reorder filters, then save the current result as PNG.
 
 ## Requirements
@@ -67,7 +67,7 @@ gdb --args .\build\windows-mingw-debug\pdi_studio.exe .\image.jpg
 ```
 
 Debug presets include debug symbols; Release presets enable optimization. CMake fetches pinned
-GLFW, GLAD, Dear ImGui, and stb sources into the build directory.
+GLFW, GLAD, Dear ImGui, stb, and the OpenCV `core` and `imgproc` modules into the build directory.
 
 ## VS Code, Cursor, and Antigravity
 
@@ -86,3 +86,5 @@ inversion are included as examples. PNG output uses
 `stb_image_write`. GLFW's file-drop callback accepts paths from the desktop without opening a
 file picker. GPU shader sources live in `shaders/fullscreen.vert` and `shaders/filter.frag`.
 The first-run dock layout places Controls on the left and Image in the remaining workspace.
+OpenCV examples include grayscale, Gaussian blur, a centered log-magnitude DFT spectrum, and a
+DFT low-pass filter that transforms each color channel and preserves alpha.

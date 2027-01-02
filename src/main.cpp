@@ -27,6 +27,12 @@ struct AppState {
 
 AppState* app = nullptr;
 
+void on_glfw_error(int code, const char* description) {
+    std::fprintf(stderr, "GLFW error 0x%08X: %s\n",
+                 static_cast<unsigned int>(code),
+                 description ? description : "Unknown GLFW error");
+}
+
 void on_drop(GLFWwindow*, int count, const char** paths) {
     if (app && count > 0 && paths && paths[0]) {
         app->droppedPath = paths[0];
@@ -43,6 +49,7 @@ void copy_output_path(AppState& state) {
 } // namespace
 
 int main(int argc, char** argv) {
+    glfwSetErrorCallback(on_glfw_error);
     if (!glfwInit()) {
         std::fprintf(stderr, "Could not initialize GLFW.\n");
         return 1;

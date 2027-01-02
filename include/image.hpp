@@ -13,6 +13,10 @@ enum class ImageFilterType : std::uint8_t {
   GpuReverse,
   CpuGrayscale = Grayscale,
   CpuReverse = Reverse,
+  OpenCvGrayscale = 128,
+  OpenCvGaussianBlur,
+  OpenCvDftSpectrum,
+  OpenCvDftLowPass,
 };
 
 class ImagePipeline;

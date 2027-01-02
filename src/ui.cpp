@@ -97,6 +97,18 @@ void draw_filter_stack(Image &image) {
   if (ImGui::Button("Add GPU reverse", ImVec2(-1.0f, 0.0f))) {
     image.add_filter(ImageFilterType::GpuReverse);
   }
+  if (ImGui::Button("Add OpenCV grayscale", ImVec2(-1.0f, 0.0f))) {
+    image.add_filter(ImageFilterType::OpenCvGrayscale);
+  }
+  if (ImGui::Button("Add OpenCV Gaussian blur", ImVec2(-1.0f, 0.0f))) {
+    image.add_filter(ImageFilterType::OpenCvGaussianBlur);
+  }
+  if (ImGui::Button("Add OpenCV DFT spectrum", ImVec2(-1.0f, 0.0f))) {
+    image.add_filter(ImageFilterType::OpenCvDftSpectrum);
+  }
+  if (ImGui::Button("Add OpenCV DFT low-pass", ImVec2(-1.0f, 0.0f))) {
+    image.add_filter(ImageFilterType::OpenCvDftLowPass);
+  }
   ImGui::BeginDisabled(image.filters().empty());
   if (ImGui::Button("Clear filters", ImVec2(-1.0f, 0.0f))) {
     image.reset();

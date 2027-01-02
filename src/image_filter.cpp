@@ -1,4 +1,5 @@
 #include "image_filter.hpp"
+#include "opencv_filter.hpp"
 
 bool ImageFilter::apply_cpu(std::vector<std::uint8_t> &pixels,
                             ImageFilterType filter) {
@@ -12,8 +13,17 @@ bool ImageFilter::apply_cpu(std::vector<std::uint8_t> &pixels,
     case ImageFilterType::GpuGrayscale:
     case ImageFilterType::GpuReverse:
         return false;
+    default:
+        return false;
     }
-    return false;
+}
+
+bool ImageFilter::apply_cpu(std::vector<std::uint8_t> &pixels, int width,
+                            int height, ImageFilterType filter) {
+    if (OpenCvFilter::is_opencv(filter)) {
+        return OpenCvFilter::apply(pixels, width, height, filter);
+    }
+    return apply_cpu(pixels, filter);
 }
 
 bool ImageFilter::is_gpu(ImageFilterType filter) {
@@ -28,8 +38,9 @@ bool ImageFilter::is_valid(ImageFilterType filter) {
     case ImageFilterType::GpuGrayscale:
     case ImageFilterType::GpuReverse:
         return true;
+    default:
+        return OpenCvFilter::is_opencv(filter);
     }
-    return false;
 }
 
 const char* ImageFilter::name(ImageFilterType filter) {
@@ -42,8 +53,9 @@ const char* ImageFilter::name(ImageFilterType filter) {
         return "GPU Grayscale";
     case ImageFilterType::GpuReverse:
         return "GPU Reverse";
+    default:
+        return OpenCvFilter::name(filter);
     }
-    return "Unknown filter";
 }
 
 void ImageFilter::grayscale(std::vector<std::uint8_t> &pixels) {

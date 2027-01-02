@@ -135,7 +135,8 @@ bool ImagePipeline::process(const Image &image) {
       if (resultIsGpu_ && !read_target(finalTargetIndex_, currentPixels)) {
         return false;
       }
-      if (!ImageFilter::apply_cpu(currentPixels, filter)) {
+      if (!ImageFilter::apply_cpu(currentPixels, image.width(), image.height(),
+                                  filter)) {
         set_error("The filter stack contains an unknown filter.");
         return false;
       }
@@ -182,7 +183,8 @@ bool ImagePipeline::process(const Image &image) {
         currentTargetIndex = -1;
       }
 
-      if (!ImageFilter::apply_cpu(currentPixels, filter)) {
+      if (!ImageFilter::apply_cpu(currentPixels, image.width(), image.height(),
+                                  filter)) {
         set_error("The filter stack contains an unknown filter.");
         return false;
       }

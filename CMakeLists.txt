@@ -72,6 +72,10 @@ add_executable(pdi_studio
     src/image_pipeline.cpp
     src/ui.cpp
 )
+include(cmake/opencv.cmake)
+set_target_properties(pdi_studio PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
+)
 target_include_directories(pdi_studio PRIVATE
     ${PROJECT_SOURCE_DIR}/include
     ${stb_SOURCE_DIR}
